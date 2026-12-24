@@ -14,6 +14,7 @@ export type AuthState = {
   start: () => () => void;
   signIn: (credentials: Credentials) => Promise<Result<User, AuthFailure>>;
   register: (credentials: Credentials) => Promise<Result<User, AuthFailure>>;
+  sendPasswordReset: (email: string) => Promise<Result<void, AuthFailure>>;
   signOut: () => Promise<Result<void, AuthFailure>>;
 };
 
@@ -25,6 +26,7 @@ export const createAuthStore = (useCases: AuthUseCases) =>
       useCases.observeUser((user) => set({ user, status: user ? 'signedIn' : 'signedOut' })),
     signIn: useCases.signIn,
     register: useCases.register,
+    sendPasswordReset: useCases.sendPasswordReset,
     signOut: useCases.signOut,
   }));
 

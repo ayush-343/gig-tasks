@@ -13,11 +13,15 @@ const HIGHEST_FIRST = [...PRIORITIES].reverse();
 
 type Props = {
   filter: TaskFilter;
-  counts: Record<StatusFilter, number>;
+  /** Null until the tasks have loaded. */
+  counts: Record<StatusFilter, number> | null;
   onChange: (change: Partial<TaskFilter>) => void;
 };
 
 export function TaskFilters({ filter, counts, onChange }: Props) {
+  const label = (name: string, status: StatusFilter) =>
+    counts ? `${name} ${counts[status]}` : name;
+
   return (
     <View style={styles.filters}>
       <SegmentedControl
@@ -25,9 +29,9 @@ export function TaskFilters({ filter, counts, onChange }: Props) {
         value={filter.status}
         onChange={(status) => onChange({ status })}
         options={[
-          { value: 'todo', label: `To do ${counts.todo}` },
-          { value: 'done', label: `Done ${counts.done}` },
-          { value: 'all', label: `All ${counts.all}` },
+          { value: 'todo', label: label('To do', 'todo') },
+          { value: 'done', label: label('Done', 'done') },
+          { value: 'all', label: label('All', 'all') },
         ]}
       />
       <ScrollView

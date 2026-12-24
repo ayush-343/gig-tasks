@@ -2,6 +2,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from '@react-native-firebase/auth';
@@ -36,6 +37,8 @@ export const createFirebaseAuthRepository = (): AuthRepository => ({
     attempt(async () =>
       toUser((await createUserWithEmailAndPassword(getAuth(), email, password)).user),
     ),
+
+  sendPasswordReset: (email) => attempt(() => sendPasswordResetEmail(getAuth(), email)),
 
   signOut: () => attempt(() => signOut(getAuth())),
 });

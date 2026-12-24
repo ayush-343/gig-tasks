@@ -5,11 +5,13 @@ import { appTheme } from '@/core/theme/theme';
 import { failure, success } from '@/core/result';
 
 import type { AuthRepository } from '../domain/auth-repository';
+import { AUTH_FAILURE_MESSAGES } from '../presentation/auth-form';
 import { SignInScreen } from '../presentation/screens/sign-in-screen';
 
+const mockPush = jest.fn();
 const mockSignIn = jest.fn<ReturnType<AuthRepository['signIn']>, [unknown]>();
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/di/hooks', () => ({
   useAuth: (selector: (state: unknown) => unknown) => selector({ signIn: mockSignIn }),
 }));
@@ -34,6 +36,25 @@ describe('sign-in screen', () => {
 
     expect(await screen.findByText('Email or password is incorrect.')).toBeTruthy();
     expect(screen.getByLabelText('Email').props.value).toBe('asha@example.com');
+  });
+
+  it('does not blame the password for a lost connection', async () => {
+    mockSignIn.mockResolvedValue(failure('network'));
+    await submit('asha@example.com', 'secret1');
+
+    expect(await screen.findByText(/No connection/)).toBeTruthy();
+    expect(AUTH_FAILURE_MESSAGES.network.field).toBe('root');
+  });
+
+  it('takes the typed email along to the password reset', async () => {
+    mockSignIn.mockResolvedValue(failure('invalid-credentials'));
+    await submit('asha@example.com', 'wrong-one');
+    await fireEvent.press(screen.getByRole('button', { name: 'Forgot password?' }));
+
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/forgot-password',
+      params: { email: 'asha@example.com' },
+    });
   });
 
   it('checks the fields before asking the server', async () => {

@@ -17,5 +17,7 @@ export interface AuthRepository {
   observeUser(onChange: (user: User | null) => void): () => void;
   signIn(credentials: Credentials): Promise<Result<User, AuthFailure>>;
   register(credentials: Credentials): Promise<Result<User, AuthFailure>>;
+  /** Emails a link for choosing a new password. */
+  sendPasswordReset(email: string): Promise<Result<void, AuthFailure>>;
   signOut(): Promise<Result<void, AuthFailure>>;
 }

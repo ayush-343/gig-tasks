@@ -8,6 +8,7 @@ import {
   setDoc,
   Timestamp,
   updateDoc,
+  waitForPendingWrites,
 } from '@react-native-firebase/firestore';
 
 import { failure, success } from '@/core/result';
@@ -40,9 +41,16 @@ export const createFirestoreTaskRepository = (): TaskRepository => ({
       { includeMetadataChanges: true },
       (snapshot) => {
         const tasks = snapshot.docs
-          .map((entry) => toTask(entry.id, entry.data(), entry.metadata.hasPendingWrites))
+          .map((entry) =>
+            toTask(
+              entry.id,
+              // Until the server sets the time a task was added, use the phone's own record of it.
+              entry.data({ serverTimestamps: 'estimate' }),
+              entry.metadata.hasPendingWrites,
+            ),
+          )
           .filter((task): task is Task => task !== null);
-        onChange(tasks);
+        onChange(tasks, !snapshot.metadata.fromCache);
       },
       (error) => onFailure(toTaskFailure(error)),
     ),
@@ -77,4 +85,6 @@ export const createFirestoreTaskRepository = (): TaskRepository => ({
         updatedAt: serverTimestamp(),
       }),
     ),
+
+  whenSynced: () => waitForPendingWrites(getFirestore()),
 });

@@ -1,7 +1,9 @@
 import { useState, type Ref } from 'react';
 import { useController, type Control, type FieldPath, type FieldValues } from 'react-hook-form';
 import { View, type TextInputInstance, type TextInputProps } from 'react-native';
-import { HelperText, TextInput } from 'react-native-paper';
+import { TextInput } from 'react-native-paper';
+
+import { FieldError } from '@/core/ui/field-error';
 
 type Props<T extends FieldValues> = {
   control: Control<T>;
@@ -53,9 +55,7 @@ export function FormField<T extends FieldValues>({
           ) : undefined
         }
       />
-      <HelperText type="error" visible={Boolean(error)} accessibilityLiveRegion="polite">
-        {error ?? ' '}
-      </HelperText>
+      <FieldError message={error} />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, FAB, Snackbar, Text } from 'react-native-paper';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -25,6 +25,7 @@ import { TaskListPlaceholder } from '../components/task-list-placeholder';
 import { TaskRow } from '../components/task-row';
 import { useToday } from '../hooks/use-today';
 import { PRIORITY_LABELS } from '../labels';
+import type { TaskState } from '../task-store';
 
 type ListItem =
   | { key: string; type: 'day'; section: DaySection }
@@ -70,6 +71,8 @@ export function TaskListScreen() {
       },
   );
 
+  // Until the tasks have loaded, a count of 0 would be a guess.
+  const isLoaded = status === 'ready';
   const openNewTask = () => router.push('/task/new');
 
   return (
@@ -79,6 +82,7 @@ export function TaskListScreen() {
         next={sections[visibleIndex + 1]}
         today={today}
         status={filter.status}
+        showCount={isLoaded}
       />
       {isOffline ? (
         <Animated.View
@@ -98,11 +102,12 @@ export function TaskListScreen() {
         viewabilityConfig={VIEWABILITY}
         contentContainerStyle={{ paddingBottom: insets.bottom + 104 }}
         ListHeaderComponent={
-          <TaskFilters filter={filter} counts={counts} onChange={actions.setFilter} />
+          <TaskFilters filter={filter} counts={isLoaded ? counts : null} onChange={actions.setFilter} />
         }
         ListEmptyComponent={
           <EmptyList
             status={status}
+            isOffline={isOffline}
             filter={filter}
             hasTasks={tasks.length > 0}
             onAdd={openNewTask}
@@ -143,7 +148,7 @@ export function TaskListScreen() {
         visible={notice !== null}
         onDismiss={actions.dismissNotice}
         duration={5000}
-        action={notice?.undo ? { label: 'Undo', onPress: notice.undo } : undefined}>
+        action={notice?.action && { label: notice.action.label, onPress: notice.action.run }}>
         {notice?.message}
       </Snackbar>
     </View>
@@ -151,7 +156,8 @@ export function TaskListScreen() {
 }
 
 type EmptyListProps = {
-  status: 'loading' | 'ready' | 'failed';
+  status: TaskState['status'];
+  isOffline: boolean;
   filter: TaskFilter;
   hasTasks: boolean;
   onAdd: () => void;
@@ -159,9 +165,41 @@ type EmptyListProps = {
   onRetry: () => void;
 };
 
+/** How long to keep the loading shape up before saying that something is slow. */
+const SLOW_AFTER = 4000;
+
+/** Says the tasks are still on their way, so nobody thinks they are gone. */
+function NotLoadedYet({ isOffline }: { isOffline: boolean }) {
+  const [isSlow, setIsSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsSlow(true), SLOW_AFTER);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return isOffline || isSlow ? (
+    <MessageState
+      title="Tasks not loaded yet"
+      body="They'll appear once you have a connection. You can still add new ones."
+    />
+  ) : (
+    <TaskListPlaceholder />
+  );
+}
+
 /** An empty list has several causes, and each needs a different next step. */
-function EmptyList({ status, filter, hasTasks, onAdd, onClearFilter, onRetry }: EmptyListProps) {
-  if (status === 'loading') return <TaskListPlaceholder />;
+function EmptyList({
+  status,
+  isOffline,
+  filter,
+  hasTasks,
+  onAdd,
+  onClearFilter,
+  onRetry,
+}: EmptyListProps) {
+  if (status === 'loading' || status === 'unconfirmed') {
+    // While loading, saved tasks may be about to appear, so being offline is not yet news.
+    return <NotLoadedYet isOffline={isOffline && status === 'unconfirmed'} />;
+  }
 
   if (status === 'failed') {
     return (

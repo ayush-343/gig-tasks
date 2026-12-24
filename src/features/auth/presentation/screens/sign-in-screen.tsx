@@ -2,9 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useRef } from 'react';
 import { useForm } from 'react-hook-form';
-import type { TextInputInstance } from 'react-native';
+import { StyleSheet, type TextInputInstance } from 'react-native';
 import { Button } from 'react-native-paper';
 
+import { spacing } from '@/core/theme/theme';
+import { FieldError } from '@/core/ui/field-error';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { useAuth } from '@/di/hooks';
 
@@ -16,7 +18,7 @@ export function SignInScreen() {
   const router = useRouter();
   const signIn = useAuth((state) => state.signIn);
   const passwordRef = useRef<TextInputInstance>(null);
-  const { control, handleSubmit, setError, formState } = useForm<SignInForm>({
+  const { control, handleSubmit, setError, getValues, formState } = useForm<SignInForm>({
     resolver: zodResolver(signInSchema),
     defaultValues: { email: '', password: '' },
   });
@@ -52,6 +54,16 @@ export function SignInScreen() {
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
+      <Button
+        compact
+        disabled={formState.isSubmitting}
+        onPress={() =>
+          router.push({ pathname: '/forgot-password', params: { email: getValues('email').trim() } })
+        }
+        style={styles.forgot}>
+        Forgot password?
+      </Button>
+      <FieldError message={formState.errors.root?.message} reserveSpace={false} />
       <PrimaryButton onPress={() => void submit()} loading={formState.isSubmitting}>
         Sign in
       </PrimaryButton>
@@ -61,3 +73,7 @@ export function SignInScreen() {
     </AuthScaffold>
   );
 }
+
+const styles = StyleSheet.create({
+  forgot: { alignSelf: 'flex-end', marginBottom: spacing.sm },
+});

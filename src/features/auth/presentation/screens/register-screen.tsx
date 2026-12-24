@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import type { TextInputInstance } from 'react-native';
 import { Button } from 'react-native-paper';
 
+import { FieldError } from '@/core/ui/field-error';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { useAuth } from '@/di/hooks';
 
@@ -64,6 +65,7 @@ export function RegisterScreen() {
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
+      <FieldError message={formState.errors.root?.message} reserveSpace={false} />
       <PrimaryButton onPress={() => void submit()} loading={formState.isSubmitting}>
         Create account
       </PrimaryButton>

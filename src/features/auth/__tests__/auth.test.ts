@@ -17,6 +17,7 @@ function setUp(overrides: Partial<AuthRepository> = {}) {
     }),
     signIn: jest.fn(async () => success(asha)),
     register: jest.fn(async () => success(asha)),
+    sendPasswordReset: jest.fn(async () => success(undefined)),
     signOut: jest.fn(async () => success(undefined)),
     ...overrides,
   } as jest.Mocked<AuthRepository>;
@@ -61,6 +62,16 @@ describe('auth store', () => {
       email: 'asha@example.com',
       password: ' secret ',
     });
+  });
+
+  it('never reveals that an email has no account when resetting a password', async () => {
+    const { store } = setUp({ sendPasswordReset: async () => failure('invalid-credentials') });
+    await expect(store.getState().sendPasswordReset('a@b.co')).resolves.toEqual(success(undefined));
+  });
+
+  it('reports a reset that could not be sent', async () => {
+    const { store } = setUp({ sendPasswordReset: async () => failure('network') });
+    await expect(store.getState().sendPasswordReset('a@b.co')).resolves.toEqual(failure('network'));
   });
 
   it('hands a refusal back to the screen', async () => {

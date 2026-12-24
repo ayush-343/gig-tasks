@@ -16,14 +16,19 @@ export type DaySection = {
 
 export const DEFAULT_FILTER: TaskFilter = { status: 'todo', priority: 'any' };
 
-const matchesPriority = (task: Task, priority: PriorityFilter) =>
+const matchesPriority = (task: Pick<Task, 'priority'>, priority: PriorityFilter) =>
   priority === 'any' || task.priority === priority;
 
-const matchesStatus = (task: Task, status: StatusFilter) =>
+const matchesStatus = (task: Pick<Task, 'completed'>, status: StatusFilter) =>
   status === 'all' || task.completed === (status === 'done');
 
-export const filterTasks = (tasks: Task[], { status, priority }: TaskFilter): Task[] =>
-  tasks.filter((task) => matchesStatus(task, status) && matchesPriority(task, priority));
+export const isVisible = (
+  task: Pick<Task, 'completed' | 'priority'>,
+  { status, priority }: TaskFilter,
+): boolean => matchesStatus(task, status) && matchesPriority(task, priority);
+
+export const filterTasks = (tasks: Task[], filter: TaskFilter): Task[] =>
+  tasks.filter((task) => isVisible(task, filter));
 
 /** Earliest due date first. Tasks due on the same day keep the order they were added. */
 export const sortByDueDate = (tasks: Task[]): Task[] =>

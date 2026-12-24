@@ -13,7 +13,7 @@ const taskDocument = z.object({
   dueDate: z.string().refine(isCalendarDay),
   priority: z.enum(PRIORITIES),
   completed: z.boolean(),
-  // Empty until the server has filled it in for a task created on this phone.
+  // Can be missing until the server has filled it in for a task created on this phone.
   createdAt: timestamp.nullish(),
 });
 

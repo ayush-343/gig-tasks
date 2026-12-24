@@ -5,10 +5,11 @@ import { usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Text, TextInput } from 'react-native-paper';
+import { IconButton, Text, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { spacing, useAppTheme } from '@/core/theme/theme';
+import { FieldError } from '@/core/ui/field-error';
 import { PrimaryButton } from '@/core/ui/primary-button';
 import { SegmentedControl } from '@/core/ui/segmented-control';
 import { useTasks } from '@/di/hooks';
@@ -58,7 +59,7 @@ export function TaskEditorScreen({ task }: { task?: Task }) {
   }, [isFinished, router]);
 
   const save = handleSubmit((draft) => {
-    if (task) update(task.id, draft);
+    if (task) update(task, draft);
     else create(draft);
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setIsFinished(true);
@@ -107,12 +108,7 @@ export function TaskEditorScreen({ task }: { task?: Task }) {
                 error={Boolean(fieldState.error)}
                 returnKeyType="done"
               />
-              <HelperText
-                type="error"
-                visible={Boolean(fieldState.error)}
-                accessibilityLiveRegion="polite">
-                {fieldState.error?.message ?? ' '}
-              </HelperText>
+              <FieldError message={fieldState.error?.message} />
             </View>
           )}
         />

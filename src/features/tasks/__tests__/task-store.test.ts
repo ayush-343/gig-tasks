@@ -12,8 +12,8 @@ const draft: TaskDraft = {
 
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
-function setUp(initial: Task[] = []) {
-  const backend = createInMemoryTaskRepository(initial);
+function setUp(initial: Task[] = [], options?: { isOnline: boolean }) {
+  const backend = createInMemoryTaskRepository(initial, options);
   const store = createTaskStore(createTaskUseCases(backend.repository));
   store.getState().start('asha');
   return { ...backend, store };
@@ -44,7 +44,7 @@ describe('task store', () => {
     await settled();
     expect(store.getState().tasks[0].completed).toBe(true);
 
-    store.getState().notice?.undo?.();
+    store.getState().notice?.action?.run();
     await settled();
     expect(store.getState().tasks[0].completed).toBe(false);
   });
@@ -56,7 +56,7 @@ describe('task store', () => {
     await settled();
     expect(store.getState().tasks).toEqual([]);
 
-    store.getState().notice?.undo?.();
+    store.getState().notice?.action?.run();
     await settled();
     expect(store.getState().tasks).toEqual([task]);
   });
@@ -65,9 +65,57 @@ describe('task store', () => {
     const task = makeTask();
     const { store, refuseWrites } = setUp([task]);
     refuseWrites();
-    store.getState().update(task.id, draft);
+    store.getState().update(task, draft);
     await settled();
     expect(store.getState().notice?.message).toMatch(/couldn't be saved/);
+  });
+
+  it('confirms a new task that is on show', () => {
+    const { store } = setUp();
+    store.getState().create(draft);
+    expect(store.getState().notice).toMatchObject({ message: 'Task added', action: undefined });
+  });
+
+  it.each([{ status: 'done' as const }, { priority: 'low' as const }])(
+    'offers to show a new task that %p is hiding',
+    async (filter) => {
+      const { store } = setUp();
+      store.getState().setFilter(filter);
+      store.getState().create(draft);
+      await settled();
+      expect(store.getState().notice?.action?.label).toBe('Show');
+
+      store.getState().notice?.action?.run();
+      expect(store.getState().filter).toEqual({ status: 'todo', priority: 'any' });
+    },
+  );
+
+  it('shows an edited task where it now belongs', () => {
+    const task = makeTask({ completed: true, priority: 'low' });
+    const { store } = setUp([task]);
+    store.getState().setFilter({ status: 'done', priority: 'low' });
+    store.getState().update(task, draft);
+    store.getState().notice?.action?.run();
+    expect(store.getState().filter).toEqual({ status: 'done', priority: 'any' });
+  });
+
+  it('never calls the list empty before the server has answered', () => {
+    const { store, connect } = setUp([], { isOnline: false });
+    expect(store.getState().status).toBe('unconfirmed');
+    connect();
+    expect(store.getState().status).toBe('ready');
+  });
+
+  it('shows tasks saved on the phone without waiting for the server', () => {
+    const { store } = setUp([makeTask()], { isOnline: false });
+    expect(store.getState().status).toBe('ready');
+  });
+
+  it('knows whether changes are still waiting to sync', async () => {
+    await expect(setUp().store.getState().hasUnsyncedChanges()).resolves.toBe(false);
+    await expect(
+      setUp([], { isOnline: false }).store.getState().hasUnsyncedChanges(),
+    ).resolves.toBe(true);
   });
 
   it('forgets everything when the person signs out', () => {

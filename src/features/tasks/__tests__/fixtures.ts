@@ -21,15 +21,17 @@ export const makeTask = (overrides: Partial<Task> = {}): Task => {
 };
 
 /** Behaves like Firestore: writes reach listeners at once and are confirmed later. */
-export function createInMemoryTaskRepository(initial: Task[] = []) {
+export function createInMemoryTaskRepository(initial: Task[] = [], { isOnline = true } = {}) {
   const tasks = new Map(initial.map((task) => [task.id, task]));
-  const listeners = new Set<(tasks: Task[]) => void>();
+  const listeners = new Set<(tasks: Task[], isConfirmed: boolean) => void>();
   let refuseWrites = false;
+  let isConfirmed = isOnline;
+  const emit = () => listeners.forEach((listener) => listener([...tasks.values()], isConfirmed));
 
   const write = async (apply: () => void) => {
     if (refuseWrites) return failure('permission-denied' as const);
     apply();
-    listeners.forEach((listener) => listener([...tasks.values()]));
+    emit();
     return success(undefined);
   };
   const change = (id: string, fields: Partial<Task>) =>
@@ -38,7 +40,7 @@ export function createInMemoryTaskRepository(initial: Task[] = []) {
   const repository: TaskRepository = {
     observe: (_userId, onChange) => {
       listeners.add(onChange);
-      onChange([...tasks.values()]);
+      onChange([...tasks.values()], isConfirmed);
       return () => listeners.delete(onChange);
     },
     create: (_userId, draft) =>
@@ -50,11 +52,16 @@ export function createInMemoryTaskRepository(initial: Task[] = []) {
     setCompleted: (_userId, id, completed) => change(id, { completed }),
     remove: (_userId, id) => write(() => tasks.delete(id)),
     restore: (_userId, task) => write(() => tasks.set(task.id, task)),
+    whenSynced: () => (isConfirmed ? Promise.resolve() : new Promise(() => {})),
   };
 
   return {
     repository,
     listenerCount: () => listeners.size,
+    connect: () => {
+      isConfirmed = true;
+      emit();
+    },
     refuseWrites: () => {
       refuseWrites = true;
     },

@@ -15,14 +15,16 @@ type Props = {
   next?: DaySection;
   today: CalendarDay;
   status: StatusFilter;
+  showCount: boolean;
 };
 
 /** The sign at the top: the day you are looking at, and the one that follows. */
-export function DayBoard({ section, next, today, status }: Props) {
+export function DayBoard({ section, next, today, status, showCount }: Props) {
   const { app } = useAppTheme();
   const insets = useSafeAreaInsets();
   const name = dayName(section.day, today);
-  const summary = [dayDate(section.day, today), countLabel(section.tasks.length, status)]
+  const count = showCount ? countLabel(section.tasks.length, status) : null;
+  const summary = [dayDate(section.day, today), count]
     .filter(Boolean)
     .join(', ');
 

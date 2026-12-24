@@ -11,6 +11,8 @@ export const signInSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
+export const forgotPasswordSchema = z.object({ email });
+
 export const registerSchema = z
   .object({
     email,
@@ -23,12 +25,16 @@ export const registerSchema = z
   });
 
 export type SignInForm = z.infer<typeof signInSchema>;
+export type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>;
 export type RegisterForm = z.infer<typeof registerSchema>;
 
-/** What to say about a refusal, and which field to say it under. */
+/**
+ * What to say about a refusal, and which field to say it under. `root` is for trouble
+ * that no field caused, shown above the button.
+ */
 export const AUTH_FAILURE_MESSAGES: Record<
   AuthFailure,
-  { field: 'email' | 'password'; message: string }
+  { field: 'email' | 'password' | 'root'; message: string }
 > = {
   'invalid-credentials': { field: 'password', message: 'Email or password is incorrect.' },
   'email-in-use': {
@@ -39,12 +45,15 @@ export const AUTH_FAILURE_MESSAGES: Record<
   'weak-password': { field: 'password', message: 'Use a stronger password, at least 6 characters.' },
   'user-disabled': { field: 'email', message: 'This account has been disabled.' },
   'too-many-requests': {
-    field: 'password',
+    field: 'root',
     message: 'Too many attempts. Wait a few minutes and try again.',
   },
   network: {
-    field: 'password',
+    field: 'root',
     message: 'No connection. Check your internet and try again.',
   },
-  unknown: { field: 'password', message: 'Something went wrong. Try again.' },
+  unknown: {
+    field: 'root',
+    message: 'Something went wrong. Check your connection and try again.',
+  },
 };

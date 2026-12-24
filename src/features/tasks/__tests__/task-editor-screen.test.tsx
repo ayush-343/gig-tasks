@@ -62,7 +62,7 @@ describe('task editor', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(mockActions.update).toHaveBeenCalledWith(
-      task.id,
+      task,
       expect.objectContaining({ title: 'AC service, Flat 402', priority: 'low' }),
     );
   });

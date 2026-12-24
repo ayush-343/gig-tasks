@@ -1,5 +1,7 @@
 # Gig Tasks
 
+[![Check](https://github.com/ayush-343/gig-tasks/actions/workflows/check.yml/badge.svg)](https://github.com/ayush-343/gig-tasks/actions/workflows/check.yml)
+
 A task manager for gig workers, built with React Native. Sign in, add jobs with a due date and priority, and always see the next one due first. Works offline.
 
 <p>
@@ -15,12 +17,12 @@ The brief asks for React Native and for Bloc or Riverpod. Those two are Flutter 
 
 ## Features
 
-- **Accounts:** register, sign in and sign out with Firebase Authentication. You stay signed in between launches, and each failure has its own plain message.
+- **Accounts:** register, sign in, reset a forgotten password and sign out with Firebase Authentication. You stay signed in between launches, and each failure has its own plain message.
 - **Tasks:** create, edit, delete, and mark complete or incomplete. Each has a title, description, due date and priority.
 - **Undo** for completing and deleting.
-- **Filters:** status (to do, done, all) and priority, which combine.
+- **Filters:** status (to do, done, all) and priority, which combine. If a filter hides a task you just saved, the confirmation offers to show it.
 - **Sorting:** always earliest due date first, grouped by day. In the to-do view, overdue tasks open the Today group.
-- **Offline:** tasks open and can be changed without a connection. Changes sync when it returns.
+- **Offline:** tasks open and can be changed without a connection. Changes sync when it returns, and signing out warns you if some haven't yet.
 - **Light and dark themes**, on Android and iOS.
 
 ## Run it
@@ -43,7 +45,7 @@ npm run ios
 
 The app uses Firebase's native SDKs, so it **does not run in Expo Go**; the commands above build it. The first build takes several minutes. The Firebase config files are included, so no setup is needed. They identify the project and are not secrets: access is controlled by [firestore.rules](firestore.rules).
 
-To check types, lint rules and tests:
+To check types, lint rules and tests, as [GitHub does on every push](.github/workflows/check.yml):
 
 ```bash
 npm run check
@@ -83,7 +85,7 @@ screen → store → use case → repository → Firestore → live listener →
 - **Writes are not awaited.** Firestore confirms a write only when the server answers, which offline may be hours later. The local copy updates at once, so the interface follows that and speaks up only if the server refuses.
 - **Due dates are stored as `YYYY-MM-DD` text.** A due date is a calendar day. Stored as a timestamp, it could move to the day before in another time zone.
 - **Filtering happens on the device.** A personal list is small, so this is instant, works offline and needs no database indexes.
-- **One message for a wrong email or password.** Firebase deliberately does not say which was wrong, so that nobody can test which emails have accounts.
+- **One message for a wrong email or password.** Firebase deliberately does not say which was wrong, so that nobody can test which emails have accounts. Password reset follows the same rule.
 
 ## Data and security
 
@@ -91,4 +93,4 @@ Tasks live at `users/{uid}/tasks/{taskId}`. The rules allow only the owner in, a
 
 ## Tests
 
-Tests cover filtering, sorting and day grouping, calendar edge cases, error mapping, document parsing, both stores against an in-memory repository, form validation, and the sign-in and editor screens.
+Tests cover filtering, sorting and day grouping, calendar edge cases, error mapping, document parsing, both stores against an in-memory repository, form validation, and the sign-in, password reset and editor screens.

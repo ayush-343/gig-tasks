@@ -12,9 +12,13 @@ export type TaskFailure = 'invalid-task' | 'permission-denied' | 'unknown';
 export type WriteResult = Promise<Result<void, TaskFailure>>;
 
 export interface TaskRepository {
+  /**
+   * `isConfirmed` is false while the tasks come only from this phone and the server
+   * has not answered, so an empty list may simply not have loaded yet.
+   */
   observe(
     userId: string,
-    onChange: (tasks: Task[]) => void,
+    onChange: (tasks: Task[], isConfirmed: boolean) => void,
     onFailure: (reason: TaskFailure) => void,
   ): () => void;
   create(userId: string, draft: TaskDraft): WriteResult;
@@ -23,4 +27,6 @@ export interface TaskRepository {
   remove(userId: string, taskId: string): WriteResult;
   /** Puts a removed task back exactly as it was. */
   restore(userId: string, task: Task): WriteResult;
+  /** Resolves once the server has every change made on this phone, even before a restart. */
+  whenSynced(): Promise<void>;
 }
