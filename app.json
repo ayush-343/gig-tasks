@@ -1,0 +1,83 @@
+{
+  "expo": {
+    "name": "Gig Tasks",
+    "slug": "gig-tasks",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "gigtasks",
+    "icon": "./assets/images/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.gigtasks.app",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.gigtasks.app",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFC61A",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFC61A",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          },
+          "android": {
+            "kotlinVersion": "2.3.21"
+          }
+        }
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      [
+        "@react-native-community/datetimepicker",
+        {
+          "android": {
+            "datePicker": {
+              "colorAccent": {
+                "light": "#16181A",
+                "dark": "#FFC61A"
+              },
+              "windowBackground": {
+                "light": "#FFFFFF",
+                "dark": "#2A2E31"
+              },
+              "textColorPrimary": {
+                "light": "#16181A",
+                "dark": "#F1F3F4"
+              },
+              "textColorSecondary": {
+                "light": "#565E63",
+                "dark": "#A9B2B7"
+              },
+              "textColorPrimaryInverse": {
+                "light": "#FFFFFF",
+                "dark": "#16181A"
+              }
+            }
+          }
+        }
+      ],
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

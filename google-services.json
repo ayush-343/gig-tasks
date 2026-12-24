@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "515874698348",
+    "project_id": "gig-tasks-66c1eb",
+    "storage_bucket": "gig-tasks-66c1eb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:515874698348:android:2d07bcba237c57ce685449",
+        "android_client_info": {
+          "package_name": "com.gigtasks.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCalew-gDeoSs3SwlFFviJipip92Wgonuo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

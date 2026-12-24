@@ -1,0 +1,30 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Every task lives under its owner, so ownership is part of the path.
+    match /users/{uid}/tasks/{taskId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function isValidTask(task) {
+        return task.keys().hasOnly(['title', 'description', 'dueDate', 'priority', 'completed', 'createdAt', 'updatedAt'])
+          && task.keys().hasAll(['title', 'description', 'dueDate', 'priority', 'completed', 'createdAt', 'updatedAt'])
+          && task.title is string && task.title.size() >= 1 && task.title.size() <= 100
+          && task.description is string && task.description.size() <= 1000
+          && task.dueDate is string && task.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && task.priority in ['low', 'medium', 'high']
+          && task.completed is bool
+          && task.createdAt is timestamp
+          && task.updatedAt is timestamp;
+      }
+
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && isValidTask(request.resource.data);
+      allow update: if isOwner()
+        && isValidTask(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+  }
+}
